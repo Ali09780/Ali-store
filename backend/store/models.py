@@ -48,8 +48,8 @@ class UserProfile(models.Model):
     address = models.TextField(blank=True)
 
     class Meta:
-        verbose_name = 'customer'
-        verbose_name_plural = 'customers (users with orders)'
+        verbose_name = 'User with successful order'
+        verbose_name_plural = 'Users with successful orders'
 
     def __str__(self):
         return self.user.username
