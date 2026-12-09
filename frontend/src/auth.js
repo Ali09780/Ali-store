@@ -14,6 +14,10 @@ export function getAccessToken() {
   return localStorage.getItem(ACCESS_KEY)
 }
 
+export function setAccessToken(access) {
+  localStorage.setItem(ACCESS_KEY, access)
+}
+
 export function getRefreshToken() {
   return localStorage.getItem(REFRESH_KEY)
 }

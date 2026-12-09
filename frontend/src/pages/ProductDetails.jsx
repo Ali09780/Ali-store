@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import { formatPrice, getJSON, mediaUrl } from '../api'
+import { useCart } from '../context/cart'
 import './ProductDetails.css'
 
 function BackLink() {
@@ -14,6 +15,49 @@ function BackLink() {
       </svg>
       Back to products
     </Link>
+  )
+}
+
+function AddToCart({ product }) {
+  const { addToCart } = useCart()
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleClick() {
+    setAdding(true)
+    setError('')
+    try {
+      await addToCart(product.id)
+      setAdded(true)
+    } catch (err) {
+      if (!err.sessionExpired) setError(err.message)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  return (
+    <div className="details-actions">
+      <button type="button" className="details-add" onClick={handleClick} disabled={adding}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="9" cy="21" r="1" />
+          <circle cx="20" cy="21" r="1" />
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+        </svg>
+        {adding ? 'Adding…' : 'Add to cart'}
+      </button>
+
+      <div aria-live="polite">
+        {added && !error && (
+          <p className="details-added">
+            ✓ Added to your cart. <Link to="/cart">View cart</Link>
+          </p>
+        )}
+        {error && <p className="details-add-error" role="alert">{error}</p>}
+      </div>
+    </div>
   )
 }
 
@@ -84,6 +128,8 @@ function ProductDetails() {
           {product.category && <span className="details-category">{product.category.name}</span>}
           <h1 className="details-name">{product.name}</h1>
           <p className="details-price">{formatPrice(product.price)}</p>
+
+          <AddToCart product={product} />
 
           <div className="details-section">
             <h2>Description</h2>

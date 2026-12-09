@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { getUser, logout } from '../auth'
+import { useCart } from '../context/cart'
 import './Navbar.css'
 
 function CartIcon() {
@@ -24,8 +25,9 @@ function SignOutIcon() {
   )
 }
 
-function Navbar({ cartCount = 0 }) {
+function Navbar() {
   const navigate = useNavigate()
+  const { count: cartCount } = useCart()
   const user = getUser()
 
   function handleSignOut() {
@@ -46,9 +48,12 @@ function Navbar({ cartCount = 0 }) {
         <nav className="navbar-actions">
           {user && <span className="navbar-user">Hi, {user.username}</span>}
 
-          <Link to="/cart" className="navbar-cart" aria-label={`Cart, ${cartCount} items`}>
+          <Link to="/cart" className="navbar-cart" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
             <CartIcon />
-            {cartCount > 0 && <span className="navbar-cart-badge">{cartCount}</span>}
+            {/* key makes the badge "pop" each time the count changes */}
+            {cartCount > 0 && (
+              <span className="navbar-cart-badge" key={cartCount}>{cartCount > 99 ? '99+' : cartCount}</span>
+            )}
           </Link>
 
           <button type="button" className="navbar-signout" onClick={handleSignOut}>
