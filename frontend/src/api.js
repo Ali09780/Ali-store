@@ -28,3 +28,33 @@ export async function postJSON(path, body) {
   }
   return data
 }
+
+/**
+ * GET JSON from a public API endpoint (no login token is sent, so an
+ * expired token can never block browsing).
+ */
+export async function getJSON(path) {
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`)
+  } catch {
+    throw new Error('Cannot reach the server. Is the Django backend running?')
+  }
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.detail || data.error || 'Something went wrong. Please try again.')
+  }
+  return data
+}
+
+// One place to change how prices are shown across the app.
+export function formatPrice(value) {
+  return `$${Number(value).toFixed(2)}`
+}
+
+// Django may return "/media/x.png" or a full URL; always give the browser a full URL.
+export function mediaUrl(path) {
+  if (!path) return ''
+  if (/^https?:\/\//.test(path)) return path
+  return new URL(path, API_URL).href
+}
