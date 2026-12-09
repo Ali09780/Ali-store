@@ -6,9 +6,13 @@ from .views import (
     PasswordResetConfirmView,
     PasswordResetRequestView,
     RegisterView,
+    add_to_cart,
+    get_cart,
     get_categories,
     get_product,
     get_products,
+    remove_from_cart,
+    update_cart_quantity,
 )
 
 urlpatterns = [
@@ -20,4 +24,8 @@ urlpatterns = [
     path('products/', get_products, name='product_list'),
     path('products/<int:pk>/', get_product, name='product_detail'),
     path('categories/', get_categories, name='category_list'),
+    path('cart/', get_cart, name='cart'),
+    path('cart/add/', add_to_cart, name='cart_add'),
+    path('cart/update/', update_cart_quantity, name='cart_update'),
+    path('cart/remove/', remove_from_cart, name='cart_remove'),
 ]

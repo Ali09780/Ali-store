@@ -6,13 +6,14 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import Category, Product
+from .models import Cart, CartItem, Category, Product
 from .serializers import (
+    CartSerializer,
     CategorySerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
@@ -121,3 +122,97 @@ def get_categories(request):
     categories = Category.objects.all()
     serializer = CategorySerializer(categories, many=True)
     return Response(serializer.data)
+
+
+# ---------------------------------------------------------------- Cart
+
+def _get_cart(user):
+    cart, _ = Cart.objects.get_or_create(user=user)
+    return cart
+
+
+def _cart_response(request, cart, message=None, status_code=200):
+    cart = Cart.objects.prefetch_related('items__product').get(pk=cart.pk)
+    data = {'cart': CartSerializer(cart, context={'request': request}).data}
+    if message:
+        data['message'] = message
+    return Response(data, status=status_code)
+
+
+def _parse_quantity(value, default=None):
+    """Return a positive int, or None if the value is missing/invalid."""
+    if value is None or value == '':
+        return default
+    try:
+        quantity = int(value)
+    except (TypeError, ValueError):
+        return None
+    return quantity if quantity >= 1 else None
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_cart(request):
+    return _cart_response(request, _get_cart(request.user))
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def add_to_cart(request):
+    """{product_id, quantity?}: add a product, or increase its quantity if already in the cart."""
+    product_id = request.data.get('product_id')
+    if not product_id:
+        return Response({'error': 'product_id is required'}, status=400)
+    quantity = _parse_quantity(request.data.get('quantity'), default=1)
+    if quantity is None:
+        return Response({'error': 'Quantity must be a whole number of at least 1'}, status=400)
+    try:
+        product = Product.objects.get(id=product_id)
+    except (Product.DoesNotExist, ValueError, TypeError):
+        return Response({'error': 'Product not found'}, status=404)
+
+    cart = _get_cart(request.user)
+    item, created = CartItem.objects.get_or_create(
+        cart=cart, product=product, defaults={'quantity': quantity}
+    )
+    if not created:
+        item.quantity += quantity
+        item.save(update_fields=['quantity'])
+    return _cart_response(request, cart, 'Product added to cart')
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def update_cart_quantity(request):
+    """{item_id, quantity}: set the quantity of one item in the user's own cart."""
+    item_id = request.data.get('item_id')
+    raw_quantity = request.data.get('quantity')
+    if not item_id or raw_quantity is None:
+        return Response({'error': 'Item ID and quantity are required'}, status=400)
+    quantity = _parse_quantity(raw_quantity)
+    if quantity is None:
+        return Response({'error': 'Quantity must be a whole number of at least 1'}, status=400)
+    try:
+        item = CartItem.objects.get(id=item_id, cart__user=request.user)
+    except (CartItem.DoesNotExist, ValueError, TypeError):
+        return Response({'error': 'Cart item not found'}, status=404)
+
+    item.quantity = quantity
+    item.save(update_fields=['quantity'])
+    return _cart_response(request, item.cart, 'Cart updated')
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def remove_from_cart(request):
+    """{item_id}: remove one item from the user's own cart."""
+    item_id = request.data.get('item_id')
+    if not item_id:
+        return Response({'error': 'item_id is required'}, status=400)
+    try:
+        deleted, _ = CartItem.objects.filter(id=item_id, cart__user=request.user).delete()
+    except (ValueError, TypeError):
+        deleted = 0
+    if not deleted:
+        return Response({'error': 'Cart item not found'}, status=404)
+    return _cart_response(request, _get_cart(request.user), 'Item removed from cart')

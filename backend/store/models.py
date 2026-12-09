@@ -89,17 +89,33 @@ class OrderItem(models.Model):
 
 
 class Cart(models.Model):
-    """One row per product in a user's cart."""
+    """Each user has one cart; the products in it are CartItem rows."""
 
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cart_items')
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cart')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def total(self):
+        return sum((item.subtotal for item in self.items.all()), Decimal('0.00'))
+
+    @property
+    def item_count(self):
+        return sum(item.quantity for item in self.items.all())
+
+    def __str__(self):
+        return f'Cart {self.pk} for {self.user}'
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name='items')
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='cart_items')
     quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-added_at']
+        ordering = ['added_at']
         constraints = [
-            models.UniqueConstraint(fields=['user', 'product'], name='unique_cart_product_per_user'),
+            models.UniqueConstraint(fields=['cart', 'product'], name='unique_product_per_cart'),
         ]
 
     @property
@@ -107,4 +123,4 @@ class Cart(models.Model):
         return self.product.price * self.quantity
 
     def __str__(self):
-        return f'{self.user} - {self.quantity} x {self.product}'
+        return f'{self.product.name} x {self.quantity}'

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Cart, Category, Order, OrderItem, Product
+from .models import Cart, CartItem, Category, Order, OrderItem, Product
 
 
 @admin.register(Category)
@@ -36,7 +36,16 @@ class OrderAdmin(admin.ModelAdmin):
         form.instance.update_total()
 
 
+class CartItemInline(admin.TabularInline):
+    model = CartItem
+    extra = 0
+
+
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
-    list_display = ('user', 'product', 'quantity', 'added_at')
-    search_fields = ('user__username', 'product__name')
+    list_display = ('user', 'item_count', 'total', 'created_at')
+    search_fields = ('user__username', 'user__email')
+    inlines = [CartItemInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('items__product')
