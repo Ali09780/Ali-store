@@ -237,14 +237,14 @@ def profile_view(request):
 
 # ---------------------------------------------------------------- Orders
 
-PAYMENT_METHODS = {'COD'}  # cash on delivery
+PAYMENT_METHODS = set(Order.PaymentMethod.values)  # COD, ONLINE
 
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_order(request):
     """
-    {name, phone, address, payment_method?}: turn the user's cart into an order,
+    {name, phone, address, payment_method: COD | ONLINE}: turn the user's cart into an order,
     empty the cart and remember the delivery details on the user's profile.
     """
     data = request.data
@@ -253,12 +253,14 @@ def create_order(request):
     phone = str(data.get('phone') or '').strip()
     payment_method = str(data.get('payment_method') or 'COD').strip().upper()
 
+    if not name:
+        return Response({'error': 'Full name is required'}, status=400)
     if not phone.isdigit() or len(phone) < 10 or len(phone) > 15:
         return Response({'error': 'Invalid phone number'}, status=400)
     if not address:
         return Response({'error': 'Address is required'}, status=400)
     if payment_method not in PAYMENT_METHODS:
-        return Response({'error': 'Only cash on delivery (COD) is supported'}, status=400)
+        return Response({'error': 'Payment method must be COD or ONLINE'}, status=400)
 
     with transaction.atomic():
         cart, _ = Cart.objects.select_for_update().get_or_create(user=request.user)
@@ -266,7 +268,13 @@ def create_order(request):
         if not items:
             return Response({'error': 'Cart is empty'}, status=400)
 
-        order = Order.objects.create(user=request.user)
+        order = Order.objects.create(
+            user=request.user,
+            full_name=name[:150],
+            phone=phone,
+            address=address,
+            payment_method=payment_method,
+        )
         OrderItem.objects.bulk_create([
             OrderItem(
                 order=order,
@@ -292,6 +300,12 @@ def create_order(request):
             request.user.save(update_fields=['first_name'])
 
     return Response(
-        {'message': 'Order created successfully', 'order_id': order.id, 'total_amount': str(order.total_amount)},
+        {
+            'message': 'Order created successfully',
+            'order_id': order.id,
+            'total_amount': str(order.total_amount),
+            'payment_method': order.payment_method,
+            'status': order.status,
+        },
         status=201,
     )

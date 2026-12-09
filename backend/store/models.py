@@ -63,10 +63,20 @@ class Order(models.Model):
         DELIVERED = 'delivered', 'Delivered'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    class PaymentMethod(models.TextChoices):
+        COD = 'COD', 'Cash on delivery'
+        ONLINE = 'ONLINE', 'Online payment'
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='orders')
     created_at = models.DateTimeField(auto_now_add=True)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+
+    # Delivery details as given at checkout (kept even if the user's profile changes later)
+    full_name = models.CharField(max_length=150, blank=True)
+    phone = models.CharField(max_length=15, blank=True)
+    address = models.TextField(blank=True)
+    payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.COD)
 
     class Meta:
         ordering = ['-created_at']

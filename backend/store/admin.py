@@ -28,10 +28,15 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'created_at', 'total_amount', 'status')
-    list_filter = ('status', 'created_at')
+    list_display = ('id', 'user', 'full_name', 'phone', 'payment_method', 'created_at', 'total_amount', 'status')
+    list_filter = ('status', 'payment_method', 'created_at')
     list_editable = ('status',)
-    search_fields = ('user__username', 'user__email')
+    search_fields = ('user__username', 'user__email', 'full_name', 'phone', 'address')
+    fieldsets = (
+        (None, {'fields': ('user', 'status', 'total_amount')}),
+        ('Delivery', {'fields': ('full_name', 'phone', 'address')}),
+        ('Payment', {'fields': ('payment_method',)}),
+    )
     inlines = [OrderItemInline]
 
     def save_related(self, request, form, formsets, change):
