@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { postJSON } from '../api'
 import './Auth.css'
 
@@ -33,10 +34,10 @@ const SERVER_FIELD_MAP = {
 }
 
 function Signup() {
+  const navigate = useNavigate()
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
-  const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
@@ -45,7 +46,6 @@ function Signup() {
     setForm((prev) => ({ ...prev, [name]: value }))
     setErrors((prev) => ({ ...prev, [name]: undefined }))
     setFormError('')
-    setSuccess('')
   }
 
   async function handleSubmit(e) {
@@ -63,8 +63,12 @@ function Signup() {
         password: form.password,
         password2: form.confirmPassword,
       })
-      setSuccess(`${data.message} Welcome, ${data.user.username}!`)
-      setForm(EMPTY_FORM)
+      navigate('/login', {
+        state: {
+          email: data.user.email,
+          message: 'Account created successfully. Please log in.',
+        },
+      })
     } catch (err) {
       const serverErrors = {}
       for (const [key, messages] of Object.entries(err.fields || {})) {
@@ -100,7 +104,6 @@ function Signup() {
         <h1 className="auth-title">Create your account</h1>
         <p className="auth-subtitle">Sign up to start shopping.</p>
 
-        {success && <div className="auth-alert auth-alert--success" role="status">{success}</div>}
         {formError && <div className="auth-alert auth-alert--error" role="alert">{formError}</div>}
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -138,6 +141,10 @@ function Signup() {
             {loading ? 'Creating account…' : 'Sign up'}
           </button>
         </form>
+
+        <p className="auth-footer">
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
       </div>
     </main>
   )

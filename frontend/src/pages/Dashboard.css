@@ -1,0 +1,78 @@
+.dashboard {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.dashboard-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dashboard-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), #ec4899);
+  box-shadow: 0 16px 35px -20px rgba(79, 70, 229, 0.7);
+}
+
+.dashboard-welcome h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.dashboard-welcome p {
+  margin: 4px 0 0;
+  opacity: 0.85;
+}
+
+.dashboard-welcome .role-badge {
+  flex-shrink: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.dashboard-empty {
+  padding: 56px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+}
+
+.dashboard-empty h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.dashboard-empty p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* Shared role badge (also used on auth pages) */
+.role-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  color: var(--primary);
+  background: var(--primary-ring);
+}
+
+@media (max-width: 600px) {
+  .dashboard-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+}
