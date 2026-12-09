@@ -5,7 +5,11 @@ __pycache__/
 
 # Django
 backend/db.sqlite3
-backend/media/
+# Uploaded files stay local; keep only the empty folder in git
+backend/media/*
+!backend/media/products/
+backend/media/products/*
+!backend/media/products/.gitkeep
 
 # Environment
 .env
