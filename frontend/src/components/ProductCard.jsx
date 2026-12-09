@@ -1,9 +1,10 @@
+import { Link } from 'react-router-dom'
 import { formatPrice, mediaUrl } from '../api'
 import './ProductCard.css'
 
 function ProductCard({ product }) {
   return (
-    <article className="product-card">
+    <Link to={`/products/${product.id}`} className="product-card" aria-label={`View details of ${product.name}`}>
       <div className="product-card-image">
         {product.image ? (
           <img src={mediaUrl(product.image)} alt={product.name} loading="lazy" />
@@ -26,7 +27,7 @@ function ProductCard({ product }) {
         {product.description && <p className="product-card-description">{product.description}</p>}
         <p className="product-card-price">{formatPrice(product.price)}</p>
       </div>
-    </article>
+    </Link>
   )
 }
 

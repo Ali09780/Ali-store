@@ -3,6 +3,7 @@ import { isLoggedIn } from './auth'
 import Dashboard from './pages/Dashboard'
 import ForgotPassword from './pages/ForgotPassword'
 import Login from './pages/Login'
+import ProductDetails from './pages/ProductDetails'
 import ResetPassword from './pages/ResetPassword'
 import Signup from './pages/Signup'
 
@@ -21,6 +22,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/products/:id" element={<PrivateRoute><ProductDetails /></PrivateRoute>} />
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
         <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
