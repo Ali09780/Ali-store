@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db import transaction
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, status
@@ -11,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import Cart, CartItem, Category, Product, UserProfile
+from .models import Cart, CartItem, Category, Order, OrderItem, Product, UserProfile
 from .serializers import (
     CartSerializer,
     CategorySerializer,
@@ -232,3 +233,65 @@ def profile_view(request):
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data)
+
+
+# ---------------------------------------------------------------- Orders
+
+PAYMENT_METHODS = {'COD'}  # cash on delivery
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_order(request):
+    """
+    {name, phone, address, payment_method?}: turn the user's cart into an order,
+    empty the cart and remember the delivery details on the user's profile.
+    """
+    data = request.data
+    name = str(data.get('name') or '').strip()
+    address = str(data.get('address') or '').strip()
+    phone = str(data.get('phone') or '').strip()
+    payment_method = str(data.get('payment_method') or 'COD').strip().upper()
+
+    if not phone.isdigit() or len(phone) < 10 or len(phone) > 15:
+        return Response({'error': 'Invalid phone number'}, status=400)
+    if not address:
+        return Response({'error': 'Address is required'}, status=400)
+    if payment_method not in PAYMENT_METHODS:
+        return Response({'error': 'Only cash on delivery (COD) is supported'}, status=400)
+
+    with transaction.atomic():
+        cart, _ = Cart.objects.select_for_update().get_or_create(user=request.user)
+        items = list(cart.items.select_related('product'))
+        if not items:
+            return Response({'error': 'Cart is empty'}, status=400)
+
+        order = Order.objects.create(user=request.user)
+        OrderItem.objects.bulk_create([
+            OrderItem(
+                order=order,
+                product=item.product,
+                product_name=item.product.name,
+                quantity=item.quantity,
+                price=item.product.price,
+            )
+            for item in items
+        ])
+        order.update_total()
+
+        # Clear the cart
+        cart.items.all().delete()
+
+        # Remember delivery details on the user's profile for next checkout
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        profile.phone = phone
+        profile.address = address
+        profile.save(update_fields=['phone', 'address'])
+        if name and request.user.first_name != name:
+            request.user.first_name = name[:150]
+            request.user.save(update_fields=['first_name'])
+
+    return Response(
+        {'message': 'Order created successfully', 'order_id': order.id, 'total_amount': str(order.total_amount)},
+        status=201,
+    )

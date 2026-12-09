@@ -47,6 +47,10 @@ class UserProfile(models.Model):
     phone = models.CharField(max_length=15, blank=True)
     address = models.TextField(blank=True)
 
+    class Meta:
+        verbose_name = 'customer'
+        verbose_name_plural = 'customers (users with orders)'
+
     def __str__(self):
         return self.user.username
 

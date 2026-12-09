@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
+from django.db.models import Count, Max, Sum
 
 from .models import Cart, CartItem, Category, Order, OrderItem, Product, UserProfile
 
@@ -63,6 +64,53 @@ class UserAdmin(BaseUserAdmin):
     """The normal user admin, plus the user's phone and address."""
 
     inlines = [UserProfileInline]
+
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    """Customers who have placed at least one order, with their delivery details."""
+
+    list_display = ('user', 'full_name', 'email', 'phone', 'address', 'order_count', 'total_spent', 'last_order')
+    search_fields = ('user__username', 'user__email', 'user__first_name', 'phone', 'address')
+    readonly_fields = ('user',)
+
+    def get_queryset(self, request):
+        return (
+            super().get_queryset(request)
+            .select_related('user')
+            .filter(user__orders__isnull=False)
+            .annotate(
+                _order_count=Count('user__orders', distinct=True),
+                _total_spent=Sum('user__orders__total_amount'),
+                _last_order=Max('user__orders__created_at'),
+            )
+            .order_by('-_last_order')
+        )
+
+    @admin.display(description='Name', ordering='user__first_name')
+    def full_name(self, obj):
+        return obj.user.first_name or '-'
+
+    @admin.display(description='Email', ordering='user__email')
+    def email(self, obj):
+        return obj.user.email or '-'
+
+    @admin.display(description='Orders', ordering='_order_count')
+    def order_count(self, obj):
+        return obj._order_count
+
+    @admin.display(description='Total spent', ordering='_total_spent')
+    def total_spent(self, obj):
+        return f'{obj._total_spent or 0:.2f}'
+
+    @admin.display(description='Last order', ordering='_last_order')
+    def last_order(self, obj):
+        return obj._last_order
+
+    def has_add_permission(self, request):
+        # Rows appear here automatically once a user places an order
+        return False
 
 
 admin.site.unregister(User)

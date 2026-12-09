@@ -7,6 +7,7 @@ from .views import (
     PasswordResetRequestView,
     RegisterView,
     add_to_cart,
+    create_order,
     get_cart,
     get_categories,
     get_product,
@@ -29,5 +30,6 @@ urlpatterns = [
     path('cart/add/', add_to_cart, name='cart_add'),
     path('cart/update/', update_cart_quantity, name='cart_update'),
     path('cart/remove/', remove_from_cart, name='cart_remove'),
+    path('orders/create/', create_order, name='order_create'),
     path('profile/', profile_view, name='profile'),
 ]
