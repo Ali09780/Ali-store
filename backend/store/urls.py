@@ -11,6 +11,7 @@ from .views import (
     get_categories,
     get_product,
     get_products,
+    profile_view,
     remove_from_cart,
     update_cart_quantity,
 )
@@ -28,4 +29,5 @@ urlpatterns = [
     path('cart/add/', add_to_cart, name='cart_add'),
     path('cart/update/', update_cart_quantity, name='cart_update'),
     path('cart/remove/', remove_from_cart, name='cart_remove'),
+    path('profile/', profile_view, name='profile'),
 ]

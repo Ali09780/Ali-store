@@ -40,6 +40,17 @@ class Product(models.Model):
         return self.name
 
 
+class UserProfile(models.Model):
+    """Delivery details remembered for each user (filled in at checkout or from the profile page)."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    phone = models.CharField(max_length=15, blank=True)
+    address = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.user.username
+
+
 class Order(models.Model):
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'

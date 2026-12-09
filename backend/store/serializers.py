@@ -6,7 +6,7 @@ from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import Cart, CartItem, Category, Product
+from .models import Cart, CartItem, Category, Product, UserProfile
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -143,3 +143,33 @@ class CartSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cart
         fields = ('id', 'items', 'item_count', 'total')
+
+
+def validate_phone_number(value):
+    value = value.strip()
+    if value and (not value.isdigit() or len(value) < 10):
+        raise serializers.ValidationError('Invalid phone number. Use at least 10 digits only.')
+    return value
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source='user.username', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    name = serializers.CharField(source='user.first_name', required=False, allow_blank=True, max_length=150)
+
+    class Meta:
+        model = UserProfile
+        fields = ('username', 'email', 'name', 'phone', 'address')
+
+    def validate_phone(self, value):
+        return validate_phone_number(value)
+
+    def validate_address(self, value):
+        return value.strip()
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop('user', {})
+        if 'first_name' in user_data:
+            instance.user.first_name = user_data['first_name'].strip()
+            instance.user.save(update_fields=['first_name'])
+        return super().update(instance, validated_data)

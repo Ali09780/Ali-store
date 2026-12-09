@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import Cart, CartItem, Category, Product
+from .models import Cart, CartItem, Category, Product, UserProfile
 from .serializers import (
     CartSerializer,
     CategorySerializer,
@@ -20,6 +20,7 @@ from .serializers import (
     ProductSerializer,
     RegisterSerializer,
     StoreTokenObtainPairSerializer,
+    UserProfileSerializer,
 )
 
 
@@ -216,3 +217,18 @@ def remove_from_cart(request):
     if not deleted:
         return Response({'error': 'Cart item not found'}, status=404)
     return _cart_response(request, _get_cart(request.user), 'Item removed from cart')
+
+
+# ---------------------------------------------------------------- Profile
+
+@api_view(['GET', 'PUT', 'PATCH'])
+@permission_classes([IsAuthenticated])
+def profile_view(request):
+    """GET: the user's profile. PUT/PATCH {name?, phone?, address?}: update it."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if request.method == 'GET':
+        return Response(UserProfileSerializer(profile).data)
+    serializer = UserProfileSerializer(profile, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data)
