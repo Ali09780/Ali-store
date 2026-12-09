@@ -70,7 +70,16 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 
 class StoreTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """JWT login that also tells the frontend whether the user is an admin."""
+    """JWT login with email + password; also tells the frontend whether the user is an admin."""
+
+    username_field = 'email'
+    default_error_messages = {
+        'no_active_account': 'Invalid email or password.',
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'] = serializers.EmailField(write_only=True)
 
     @classmethod
     def get_token(cls, user):

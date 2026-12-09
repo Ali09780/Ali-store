@@ -87,6 +87,6 @@ class PasswordResetConfirmView(APIView):
 
 
 class LoginView(TokenObtainPairView):
-    """POST {username, password}: returns access + refresh JWT tokens."""
+    """POST {email, password}: returns access + refresh JWT tokens and user info."""
 
     serializer_class = StoreTokenObtainPairSerializer

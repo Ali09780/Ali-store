@@ -165,3 +165,9 @@ DEFAULT_FROM_EMAIL = 'noreply@alistore.local'
 # Uploaded files (product images)
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Login with username (admin panel) or email (store API)
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'store.backends.EmailBackend',
+]
