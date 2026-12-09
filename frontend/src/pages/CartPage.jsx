@@ -135,13 +135,14 @@ function CartPage() {
             </div>
             <div>
               <dt>Delivery</dt>
-              <dd>Cash on delivery</dd>
+              <dd>Free</dd>
             </div>
             <div className="cart-summary-total">
               <dt>Total</dt>
               <dd>{formatPrice(cart.total)}</dd>
             </div>
           </dl>
+          <Link to="/checkout" className="cart-primary cart-confirm">Confirm order</Link>
           <Link to="/" className="cart-secondary">Continue shopping</Link>
         </aside>
       </div>

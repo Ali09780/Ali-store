@@ -260,6 +260,14 @@
   background: var(--primary-hover);
 }
 
+.cart-confirm {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 13px 20px;
+  font-weight: 700;
+}
+
 .cart-secondary {
   display: block;
   color: var(--primary);

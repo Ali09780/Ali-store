@@ -2,9 +2,11 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom
 import { isLoggedIn } from './auth'
 import { CartProvider } from './context/CartContext'
 import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
 import Dashboard from './pages/Dashboard'
 import ForgotPassword from './pages/ForgotPassword'
 import Login from './pages/Login'
+import OrderSuccess from './pages/OrderSuccess'
 import ProductDetails from './pages/ProductDetails'
 import ResetPassword from './pages/ResetPassword'
 import Signup from './pages/Signup'
@@ -32,6 +34,8 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/products/:id" element={<ProductDetails />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
         </Route>
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />

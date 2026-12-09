@@ -55,6 +55,21 @@ export function CartProvider({ children }) {
     [endSession],
   )
 
+  // Turn the cart into an order; Django empties the cart, so show it empty too.
+  const placeOrder = useCallback(
+    async (details) => {
+      try {
+        const data = await authRequest('POST', '/orders/create/', details)
+        setCart((prev) => (prev ? { ...prev, items: [], item_count: 0, total: '0.00' } : prev))
+        return data
+      } catch (err) {
+        if (err.sessionExpired) endSession(err)
+        throw err
+      }
+    },
+    [endSession],
+  )
+
   const value = useMemo(
     () => ({
       cart,
@@ -65,8 +80,9 @@ export function CartProvider({ children }) {
       addToCart: (productId, quantity = 1) => send('/cart/add/', { product_id: productId, quantity }),
       updateQuantity: (itemId, quantity) => send('/cart/update/', { item_id: itemId, quantity }),
       removeItem: (itemId) => send('/cart/remove/', { item_id: itemId }),
+      placeOrder,
     }),
-    [cart, loadError, reload, send],
+    [cart, loadError, reload, send, placeOrder],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
