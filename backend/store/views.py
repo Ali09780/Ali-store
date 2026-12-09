@@ -5,14 +5,17 @@ from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, status
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .models import Product
 from .serializers import (
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
+    ProductSerializer,
     RegisterSerializer,
     StoreTokenObtainPairSerializer,
 )
@@ -90,3 +93,22 @@ class LoginView(TokenObtainPairView):
     """POST {email, password}: returns access + refresh JWT tokens and user info."""
 
     serializer_class = StoreTokenObtainPairSerializer
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_products(request):
+    products = Product.objects.select_related('category')
+    serializer = ProductSerializer(products, many=True, context={'request': request})
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_product(request, pk):
+    try:
+        product = Product.objects.select_related('category').get(id=pk)
+        serializer = ProductSerializer(product, context={'request': request})
+        return Response(serializer.data)
+    except Product.DoesNotExist:
+        return Response({'error': 'Product not found'}, status=404)

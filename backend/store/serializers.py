@@ -6,6 +6,8 @@ from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .models import Category, Product
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     """Creates a normal user (never staff / superuser)."""
@@ -97,3 +99,23 @@ class StoreTokenObtainPairSerializer(TokenObtainPairSerializer):
             'is_admin': self.user.is_superuser or self.user.is_staff,
         }
         return data
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ('id', 'name', 'slug')
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    """Read: nested category. Write (admin): pass category_id."""
+
+    category = CategorySerializer(read_only=True)
+    category_id = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(), source='category', write_only=True
+    )
+
+    class Meta:
+        model = Product
+        fields = ('id', 'category', 'category_id', 'name', 'description', 'price', 'image', 'created_at')
+        read_only_fields = ('id', 'created_at')
